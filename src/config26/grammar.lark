@@ -1,0 +1,20 @@
+start: declaration* value
+declaration: _SET NAME "=" value
+?value: NUMBER -> number
+      | STRING -> string
+      | dictionary
+      | ".[" NAME "]." -> reference
+dictionary: "{" [pair ("," pair)* ","?] "}"
+pair: NAME "=" value
+
+_SET: /set(?![_a-zA-Z0-9])/
+NAME: /[_A-Z][_a-zA-Z0-9]*/
+NUMBER: /[+-]?\d+\.\d+/
+STRING: /q\([^)]*\)/
+LINE_COMMENT: /"[^\r\n]*/
+BLOCK_COMMENT: /\/\*(?s:.*?)\*\//
+
+%import common.WS
+%ignore WS
+%ignore LINE_COMMENT
+%ignore BLOCK_COMMENT
