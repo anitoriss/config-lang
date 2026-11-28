@@ -8,7 +8,7 @@ version = "1.0.0"
 description = "Транслятор учебного конфигурационного языка в JSON"
 readme = "README.md"
 requires-python = ">=3.10"
-dependencies = ["lark>=1.2,<2", "simplejson>=3.19,<5"]
+dependencies = ["lark>=1.2,<2"]
 
 [project.scripts]
 config26 = "config26.cli:main"

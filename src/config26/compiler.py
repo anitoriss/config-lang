@@ -1,9 +1,9 @@
 """Разбор документа, вычисление констант и сериализация результата."""
 
+import json
 from decimal import Decimal
 from importlib.resources import files
 
-import simplejson
 from lark import Lark, Transformer_NonRecursive, UnexpectedInput, v_args
 from lark.exceptions import UnexpectedToken, VisitError
 
@@ -19,7 +19,7 @@ def _at(token, message):
 
 @v_args(inline=True)
 class _Evaluator(Transformer_NonRecursive):
-    """Вычисляет значения в порядке объявления констант."""
+    """Преобразует узлы дерева в готовые фрагменты JSON."""
 
     def __init__(self):
         super().__init__()
@@ -27,11 +27,12 @@ class _Evaluator(Transformer_NonRecursive):
 
     def number(self, token):
         """Сохранить точное десятичное значение."""
-        return Decimal(token)
+        return str(Decimal(token))
 
     def string(self, token):
         """Снять ограничители q( и )."""
-        return token.removeprefix("q(").removesuffix(")")
+        value = token.removeprefix("q(").removesuffix(")")
+        return json.dumps(value, ensure_ascii=False)
 
     def pair(self, name, value):
         """Сохранить позицию ключа для проверки дубликатов."""
@@ -44,7 +45,10 @@ class _Evaluator(Transformer_NonRecursive):
             if name in result:
                 raise _at(name, f"повтор ключа {name}")
             result[str(name)] = value
-        return result
+        fields = (
+            f"{json.dumps(key)}: {item}" for key, item in result.items()
+        )
+        return "{" + ", ".join(fields) + "}"
 
     def declaration(self, name, value):
         """Записать значение константы в таблицу документа."""
@@ -83,11 +87,10 @@ def compile_text(source: str) -> str:
     """Преобразовать один документ в JSON или вызвать ConfigError."""
     try:
         tree = _PARSER.parse(source)
-        value = _Evaluator().transform(tree)
+        return _Evaluator().transform(tree)
     except UnexpectedInput as error:
         raise _syntax_error(source, error) from None
     except VisitError as error:
         if isinstance(error.orig_exc, ConfigError):
             raise error.orig_exc from None
         raise
-    return simplejson.dumps(value, ensure_ascii=False, indent=2)
